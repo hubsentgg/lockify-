@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Lockify — Your Vault</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ambient background -->
+<div class="bg-field">
+  <div class="bg-glow bg-glow--brass"></div>
+  <div class="bg-glow bg-glow--cyan"></div>
+  <div class="bg-grid"></div>
+</div>
+
+<!-- ============ AUTH SCREEN ============ -->
+<div id="auth-screen" class="screen">
+  <div class="auth-card">
+
+    <!-- decorative vault-door panel -->
+    <div class="vault-panel">
+      <div class="vault-panel__inner">
+        <svg class="vault-dial vault-dial--deco" viewBox="0 0 240 240" id="deco-dial">
+          <circle class="dial-ring-outer" cx="120" cy="120" r="112"/>
+          <circle class="dial-ring-inner" cx="120" cy="120" r="86"/>
+          <g class="dial-ticks" id="deco-ticks"></g>
+          <g class="dial-center">
+            <circle cx="120" cy="120" r="46" class="dial-hub"/>
+            <path class="lock-icon" d="M120 96a14 14 0 0 0-14 14v8h-4a6 6 0 0 0-6 6v24a6 6 0 0 0 6 6h36a6 6 0 0 0 6-6v-24a6 6 0 0 0-6-6h-4v-8a14 14 0 0 0-14-14zm0 8a6 6 0 0 1 6 6v8h-12v-8a6 6 0 0 1 6-6z"/>
+          </g>
+        </svg>
+        <h1 class="brand">LOCKIFY</h1>
+        <p class="brand-tag">Every secret, one turn of the dial away.</p>
+      </div>
+    </div>
+
+    <!-- forms panel -->
+    <div class="forms-panel">
+
+      <div class="tab-switch" role="tablist">
+        <button class="tab-btn is-active" id="tab-login" data-target="panel-login">Log In</button>
+        <button class="tab-btn" id="tab-signup" data-target="panel-signup">Sign Up</button>
+        <span class="tab-indicator"></span>
+      </div>
+
+      <!-- LOGIN -->
+      <form class="form-panel is-active" id="panel-login" novalidate>
+        <p class="form-error" id="login-error" hidden></p>
+        <label class="field">
+          <span>Email</span>
+          <input type="email" id="login-email" autocomplete="username" required />
+        </label>
+        <label class="field">
+          <span>Password</span>
+          <input type="password" id="login-password" autocomplete="current-password" required />
+        </label>
+        <button type="submit" class="btn btn--primary" id="login-submit">
+          <span class="btn-label">Unlock Vault</span>
+          <span class="btn-spinner" hidden></span>
+        </button>
+        <button type="button" class="link-btn" id="forgot-link">Forgot password?</button>
+        <p class="form-note" id="verify-notice" hidden>
+          Your email isn't verified yet. Check your inbox for the link, or
+          <button type="button" class="link-btn link-btn--inline" id="resend-verify">resend it</button>.
+        </p>
+      </form>
+
+      <!-- SIGN UP -->
+      <form class="form-panel" id="panel-signup" novalidate>
+        <p class="form-error" id="signup-error" hidden></p>
+        <label class="field">
+          <span>Email</span>
+          <input type="email" id="signup-email" autocomplete="username" required />
+        </label>
+        <label class="field">
+          <span>Password</span>
+          <input type="password" id="signup-password" autocomplete="new-password" required minlength="6" />
+        </label>
+        <label class="field">
+          <span>Confirm password</span>
+          <input type="password" id="signup-confirm" autocomplete="new-password" required minlength="6" />
+        </label>
+        <button type="submit" class="btn btn--primary" id="signup-submit">
+          <span class="btn-label">Create Vault</span>
+          <span class="btn-spinner" hidden></span>
+        </button>
+      </form>
+
+      <!-- FORGOT PASSWORD -->
+      <form class="form-panel" id="panel-forgot" novalidate>
+        <p class="form-lead">We'll email you a link to reset your password.</p>
+        <p class="form-error" id="forgot-error" hidden></p>
+        <label class="field">
+          <span>Email</span>
+          <input type="email" id="forgot-email" autocomplete="username" required />
+        </label>
+        <button type="submit" class="btn btn--primary" id="forgot-submit">
+          <span class="btn-label">Send Reset Link</span>
+          <span class="btn-spinner" hidden></span>
+        </button>
+        <button type="button" class="link-btn" id="back-to-login">Back to log in</button>
+      </form>
+
+      <!-- POST SIGN-UP NOTICE -->
+      <div class="form-panel" id="panel-check-email">
+        <div class="check-email-icon">✉</div>
+        <h3>Check your inbox</h3>
+        <p class="form-lead">We sent a verification link to <strong id="check-email-address"></strong>. Verify your email, then log in below.</p>
+        <button type="button" class="btn btn--primary" id="check-email-ok">Got it, take me to Log In</button>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ============ APP SCREEN ============ -->
+<div id="app-screen" class="screen" hidden>
+
+  <header class="app-header">
+    <div class="app-header__brand">
+      <svg class="mini-lock" viewBox="0 0 24 24"><path d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5zm0 2a3 3 0 0 1 3 3v3H9V7a3 3 0 0 1 3-3z"/></svg>
+      <span>LOCKIFY</span>
+    </div>
+    <div class="app-header__user">
+      <span id="user-email" class="user-email"></span>
+      <button class="btn btn--ghost btn--sm" id="logout-btn">Log Out</button>
+    </div>
+  </header>
+
+  <nav class="app-tabs">
+    <button class="app-tab is-active" data-target="tab-generator">Password Generator</button>
+    <button class="app-tab" data-target="tab-vault">Password Storage</button>
+    <button class="app-tab" data-target="tab-strength">Password Strength</button>
+    <button class="app-tab" data-target="tab-settings">Settings</button>
+    <span class="app-tab-indicator"></span>
+  </nav>
+
+  <main class="app-main">
+
+    <!-- GENERATOR TAB -->
+    <section class="tab-content is-active" id="tab-generator">
+      <div class="generator-layout">
+
+        <div class="dial-stage">
+          <svg class="vault-dial vault-dial--main" viewBox="0 0 300 300" id="main-dial">
+            <circle class="dial-ring-outer" cx="150" cy="150" r="138"/>
+            <circle class="dial-ring-inner" cx="150" cy="150" r="106"/>
+            <g class="dial-ticks" id="main-ticks"></g>
+            <g class="dial-center" id="dial-center-group">
+              <circle cx="150" cy="150" r="58" class="dial-hub"/>
+              <path class="lock-icon" id="main-lock-icon" d="M150 122a18 18 0 0 0-18 18v10h-5a8 8 0 0 0-8 8v30a8 8 0 0 0 8 8h46a8 8 0 0 0 8-8v-30a8 8 0 0 0-8-8h-5v-10a18 18 0 0 0-18-18zm0 10a8 8 0 0 1 8 8v10h-16v-10a8 8 0 0 1 8-8z"/>
+            </g>
+          </svg>
+          <p class="dial-status" id="dial-status">Choose a password style</p>
+        </div>
+
+        <div class="generator-controls">
+          <div class="style-select" role="group" aria-label="Password style">
+            <button class="style-btn is-active" data-style="simple">
+              <span class="style-btn__name">Simple</span>
+              <span class="style-btn__meta">8 chars · letters</span>
+            </button>
+            <button class="style-btn" data-style="medium">
+              <span class="style-btn__name">Medium</span>
+              <span class="style-btn__meta">12 chars · +numbers</span>
+            </button>
+            <button class="style-btn" data-style="secure">
+              <span class="style-btn__name">Secured</span>
+              <span class="style-btn__meta">16 chars · +symbols</span>
+            </button>
+            <button class="style-btn" data-style="very-secure">
+              <span class="style-btn__name">Very Secured</span>
+              <span class="style-btn__meta">24 chars · full entropy</span>
+            </button>
+          </div>
+
+          <button class="btn btn--primary btn--generate" id="generate-btn">Generate Password</button>
+
+          <div class="result-field" id="result-field" hidden>
+            <input type="text" id="result-output" class="result-output" readonly />
+            <button class="copy-btn" id="copy-btn" title="Copy password">
+              <svg viewBox="0 0 24 24"><path d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11v14z"/></svg>
+            </button>
+          </div>
+          <p class="copy-toast" id="copy-toast" hidden>Copied to clipboard</p>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- VAULT TAB -->
+    <section class="tab-content" id="tab-vault">
+      <div class="vault-toolbar">
+        <h2>Your Password Slots</h2>
+        <button class="btn btn--primary btn--fab" id="add-slot-btn">+ New Slot</button>
+      </div>
+
+      <div class="vault-grid" id="vault-grid">
+        <!-- slot cards injected by JS -->
+      </div>
+
+      <div class="vault-empty" id="vault-empty" hidden>
+        <div class="vault-empty__icon">🔒</div>
+        <p>No slots yet. Create one to start storing a password.</p>
+      </div>
+    </section>
+
+    <!-- PASSWORD STRENGTH TAB -->
+    <section class="tab-content" id="tab-strength">
+      <div class="strength-layout">
+        <div class="strength-lock-stage">
+          <svg class="strength-lock" id="strength-lock" viewBox="0 0 120 120">
+            <path class="lock-shackle" id="lock-shackle"
+                  d="M38 54 V38 a22 22 0 0 1 44 0 v16" fill="none" stroke-width="9" stroke-linecap="round"/>
+            <rect class="lock-body" x="28" y="54" width="64" height="48" rx="10"/>
+            <circle class="lock-keyhole-dot" cx="60" cy="76" r="6"/>
+            <rect class="lock-keyhole-slot" x="57" y="80" width="6" height="12" rx="2"/>
+          </svg>
+          <p class="strength-label" id="strength-label">Type a password to test it</p>
+        </div>
+
+        <div class="strength-controls">
+          <label class="field">
+            <span>Test a password</span>
+            <input type="text" id="strength-input" placeholder="Type any password…" autocomplete="off" />
+          </label>
+
+          <div class="strength-meter">
+            <div class="strength-meter__bar" id="strength-meter-bar"></div>
+          </div>
+
+          <p class="strength-crack-time">
+            Time to crack your password: <strong id="strength-crack-time">—</strong>
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SETTINGS TAB -->
+    <section class="tab-content" id="tab-settings">
+      <div class="settings-groups">
+
+        <div class="settings-card">
+          <h3>Password Generator</h3>
+
+          <div class="settings-row">
+            <div class="settings-row__label">
+              <span>Password style</span>
+              <p class="settings-row__hint">Controls what kind of passwords get generated, across all difficulty levels.</p>
+            </div>
+            <div class="dropdown" id="style-dropdown">
+              <button class="dropdown-btn" type="button">
+                <span id="style-dropdown-label">Complicated</span>
+                <svg class="chevron" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5z"/></svg>
+              </button>
+              <div class="dropdown-menu" hidden>
+                <button class="dropdown-item" data-value="complicated">
+                  <span class="dropdown-item__name">Complicated</span>
+                  <span class="dropdown-item__meta">Fully random characters</span>
+                </button>
+                <button class="dropdown-item" data-value="simple">
+                  <span class="dropdown-item__name">Simple</span>
+                  <span class="dropdown-item__meta">Readable, word-based</span>
+                </button>
+                <button class="dropdown-item" data-value="custom">
+                  <span class="dropdown-item__name">Custom</span>
+                  <span class="dropdown-item__meta">Built around your own word</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="settings-row" id="custom-word-row" hidden>
+            <div class="settings-row__label">
+              <span>Your word</span>
+              <p class="settings-row__hint">Letters only, 5 characters minimum.</p>
+            </div>
+            <div class="inline-input-wrap">
+              <input type="text" id="custom-word-input" placeholder="e.g. Claude" maxlength="24" />
+              <button class="btn btn--primary btn--sm" id="custom-word-apply">Apply</button>
+            </div>
+          </div>
+          <p class="form-error" id="custom-word-error" hidden></p>
+
+          <div class="settings-row">
+            <div class="settings-row__label">
+              <span>Generation speed</span>
+              <p class="settings-row__hint">How long the dial spins before revealing a new password.</p>
+            </div>
+            <div class="dropdown" id="speed-dropdown">
+              <button class="dropdown-btn" type="button">
+                <span id="speed-dropdown-label">5 seconds (default)</span>
+                <svg class="chevron" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5z"/></svg>
+              </button>
+              <div class="dropdown-menu" hidden>
+                <button class="dropdown-item" data-value="0"><span class="dropdown-item__name">Instant</span></button>
+                <button class="dropdown-item" data-value="2000"><span class="dropdown-item__name">2 seconds</span></button>
+                <button class="dropdown-item" data-value="3000"><span class="dropdown-item__name">3 seconds</span></button>
+                <button class="dropdown-item" data-value="4000"><span class="dropdown-item__name">4 seconds</span></button>
+                <button class="dropdown-item" data-value="5000"><span class="dropdown-item__name">5 seconds (default)</span></button>
+                <button class="dropdown-item" data-value="10000"><span class="dropdown-item__name">10 seconds</span></button>
+                <button class="dropdown-item" data-value="custom"><span class="dropdown-item__name">Custom…</span></button>
+              </div>
+            </div>
+          </div>
+
+          <div class="settings-row" id="custom-speed-row" hidden>
+            <div class="settings-row__label">
+              <span>Custom duration</span>
+              <p class="settings-row__hint">In seconds (0–60).</p>
+            </div>
+            <div class="inline-input-wrap">
+              <input type="number" id="custom-speed-input" min="0" max="60" step="1" />
+              <button class="btn btn--primary btn--sm" id="custom-speed-apply">Apply</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="settings-card">
+          <h3>Appearance</h3>
+          <div class="settings-row">
+            <div class="settings-row__label">
+              <span>Menu color</span>
+              <p class="settings-row__hint">Change Lockify's accent colors.</p>
+            </div>
+            <div class="dropdown" id="theme-dropdown">
+              <button class="dropdown-btn" type="button">
+                <span id="theme-dropdown-label">Default — Brass &amp; Cyan</span>
+                <svg class="chevron" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5z"/></svg>
+              </button>
+              <div class="dropdown-menu" hidden>
+                <button class="dropdown-item" data-value="default"><span class="theme-swatch theme-swatch--default"></span> Default — Brass &amp; Cyan</button>
+                <button class="dropdown-item" data-value="crimson"><span class="theme-swatch theme-swatch--crimson"></span> Crimson — Red &amp; Silver</button>
+                <button class="dropdown-item" data-value="emerald"><span class="theme-swatch theme-swatch--emerald"></span> Emerald — Green &amp; Gold</button>
+                <button class="dropdown-item" data-value="violet"><span class="theme-swatch theme-swatch--violet"></span> Violet — Purple &amp; Pink</button>
+                <button class="dropdown-item" data-value="ocean"><span class="theme-swatch theme-swatch--ocean"></span> Ocean — Blue &amp; Teal</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="settings-card settings-card--danger">
+          <h3>Danger Zone</h3>
+          <div class="settings-row">
+            <div class="settings-row__label">
+              <span>Reset your password</span>
+              <p class="settings-row__hint">We'll email you a link to set a new password.</p>
+            </div>
+            <button class="btn btn--ghost" id="settings-reset-password">Send Reset Email</button>
+          </div>
+          <div class="settings-row">
+            <div class="settings-row__label">
+              <span>Delete account</span>
+              <p class="settings-row__hint">Permanently deletes your account and every password stored in your vault. This can't be undone.</p>
+            </div>
+            <button class="btn btn--danger" id="settings-delete-account">Delete Account</button>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- ============ MODALS ============ -->
+
+<div class="modal-overlay" id="create-slot-overlay" hidden>
+  <div class="modal">
+    <h3>New Password Slot</h3>
+    <form id="create-slot-form" novalidate>
+      <label class="field">
+        <span>Name <em>(optional)</em></span>
+        <input type="text" id="slot-name" placeholder="e.g. Personal Gmail" />
+      </label>
+      <label class="field">
+        <span>Password <em>(required)</em></span>
+        <input type="text" id="slot-password" required />
+      </label>
+      <label class="field">
+        <span>Category <em>(optional)</em></span>
+        <input type="text" id="slot-category" placeholder="e.g. Google, Apple, Glovo" />
+      </label>
+      <label class="field">
+        <span>PIN <em>(optional — required to view/delete)</em></span>
+        <input type="text" id="slot-pin" inputmode="numeric" maxlength="6" placeholder="4–6 digits" />
+      </label>
+      <p class="form-error" id="slot-error" hidden></p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn--ghost" id="cancel-slot-btn">Cancel</button>
+        <button type="submit" class="btn btn--primary">Create</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="modal-overlay" id="pin-overlay" hidden>
+  <div class="modal modal--sm">
+    <h3 id="pin-modal-title">Enter PIN</h3>
+    <p class="form-lead" id="pin-modal-lead">This slot is protected. Enter the PIN to continue.</p>
+    <input type="text" id="pin-input" inputmode="numeric" maxlength="6" class="pin-input" />
+    <p class="form-error" id="pin-error" hidden></p>
+    <div class="modal-actions">
+      <button type="button" class="btn btn--ghost" id="pin-cancel-btn">Cancel</button>
+      <button type="button" class="btn btn--primary" id="pin-confirm-btn">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="confirm-delete-overlay" hidden>
+  <div class="modal modal--sm">
+    <h3>Delete this password?</h3>
+    <p class="form-lead">This can't be undone. Are you sure you want to delete <strong id="delete-slot-name"></strong>?</p>
+    <div class="modal-actions">
+      <button type="button" class="btn btn--ghost" id="delete-cancel-btn">Cancel</button>
+      <button type="button" class="btn btn--danger" id="delete-confirm-btn">Delete</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="delete-account-overlay" hidden>
+  <div class="modal modal--sm">
+    <h3>Delete your account?</h3>
+    <p class="form-lead">This permanently deletes your account and every password stored in your vault. Enter your password to confirm.</p>
+    <label class="field">
+      <span>Password</span>
+      <input type="password" id="delete-account-password" />
+    </label>
+    <p class="form-error" id="delete-account-error" hidden></p>
+    <div class="modal-actions">
+      <button type="button" class="btn btn--ghost" id="delete-account-cancel">Cancel</button>
+      <button type="button" class="btn btn--danger" id="delete-account-confirm">
+        <span class="btn-label">Delete Forever</span>
+        <span class="btn-spinner" hidden></span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-stack" id="toast-stack"></div>
+
+<script type="module" src="firebase-config.js"></script>
+<script type="module" src="auth.js"></script>
+<script type="module" src="generator.js"></script>
+<script type="module" src="vault.js"></script>
+<script type="module" src="settings.js"></script>
+<script type="module" src="strength.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
